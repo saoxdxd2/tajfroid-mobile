@@ -32,3 +32,22 @@ dist-ssr
 # Build
 build/
 release/
+
+# --- Wave 2 hygiene additions ---
+# Release APKs are produced by tajfroid-apk/scripts/build-release.ps1 and are
+# never source. public/TajFroid.apk stays on disk but was removed from the index.
+*.a
+*.apk
+*.apk.zip
+*.zip
+.gradle/
+**/.gradle/
+.nuxt/
+.output/
+scratch/
+*_token*.txt
+client_secret*.json
+.wrangler/
+shared/i18n/project.inlang/cache/
+__pycache__/
+*.pyc

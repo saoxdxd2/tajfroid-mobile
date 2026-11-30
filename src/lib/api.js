@@ -1,5 +1,5 @@
+import { m, friendlyMessage } from './messages.js'
 import router from '../router'
-import { COPY, friendlyMessage } from './copy'
 import { useDeviceStore } from '../stores/device'
 
 export function getRelayUrl() {
@@ -19,7 +19,7 @@ export function jsonHeaders() {
   return { 'Content-Type': 'application/json', ...authHeaders() }
 }
 
-export async function readError(res, fallback = COPY.requestFailed) {
+export async function readError(res, fallback = m.mobile_request_failed()) {
   const text = await res.text().catch(() => '')
   if (!text) return fallback
   try {
@@ -42,7 +42,7 @@ function shouldRedirectToPair(path) {
 export async function apiFetch(path, options = {}) {
   const base = getRelayUrl()
   if (!base) {
-    const error = new Error(COPY.notConnected)
+    const error = new Error(m.mobile_not_connected())
     error.code = 'NOT_CONNECTED'
     throw error
   }
@@ -84,7 +84,7 @@ export async function readConflictResponse(res) {
 
 export async function apiJson(path, options = {}) {
   const res = await apiFetch(path, options)
-  if (!res.ok) throw new Error(await readError(res, COPY.requestFailed))
+  if (!res.ok) throw new Error(await readError(res, m.mobile_request_failed()))
   if (res.status === 204) return null
   return res.json()
 }

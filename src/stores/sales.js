@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { apiFetch, jsonHeaders, readError } from '../lib/api'
+import { friendlyMessage, m } from '../lib/messages.js'
 import { useMutationStore } from './mutations' 
 
 export const useSalesStore = defineStore('sales', () => {
@@ -15,11 +16,11 @@ export const useSalesStore = defineStore('sales', () => {
     try {
       const url = `/api/invoices${includeArchived ? '?archived=1' : ''}`
       const res = await apiFetch(url)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to fetch invoices'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_invoices() })))
       const data = await res.json()
       invoices.value = data.invoices || []
     } catch (e) {
-      error.value = e.message
+      error.value = friendlyMessage(e)
     } finally {
       loading.value = false
     }
@@ -30,11 +31,11 @@ export const useSalesStore = defineStore('sales', () => {
     error.value = ''
     try {
       const res = await apiFetch(`/api/invoices/manage?id=${encodeURIComponent(id)}`)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load invoice'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_invoice() })))
       current.value = await res.json()
       return current.value
     } catch (e) {
-      error.value = e.message
+      error.value = friendlyMessage(e)
       throw e
     } finally {
       loading.value = false
@@ -48,7 +49,7 @@ export const useSalesStore = defineStore('sales', () => {
       const res = await apiFetch('/api/invoices', {
         method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to create invoice'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_invoice() })))
       const data = await res.json()
       await fetchInvoices()
       return data
@@ -67,7 +68,7 @@ export const useSalesStore = defineStore('sales', () => {
         method: 'PUT', headers: jsonHeaders(), body: JSON.stringify(payload),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'PUT', path:`/api/invoices/manage?id=${encodeURIComponent(id)}`, body: payload, entity:'invoice', entityId:id, baseUpdatedAt: payload.baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to update invoice'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_invoice() })))
       return res.json()
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
@@ -86,7 +87,7 @@ export const useSalesStore = defineStore('sales', () => {
         method: 'PUT', headers: jsonHeaders(), body: JSON.stringify(body),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'PUT', path:`/api/invoices/manage?id=${encodeURIComponent(id)}`, body, entity:'invoice', entityId:id, baseUpdatedAt: body.baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, `Failed to ${name} invoice`))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_invoice() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'PUT', path: `/api/invoices/manage?id=${encodeURIComponent(id)}`, body, entity: 'invoice', entityId: id, baseUpdatedAt: body.baseUpdatedAt })
@@ -103,7 +104,7 @@ export const useSalesStore = defineStore('sales', () => {
     try {
       const res = await apiFetch(`/api/invoices/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/invoices/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'invoice', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to archive invoice'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_archive({ resource: m.mobile_resource_invoice() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/invoices/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'invoice', entityId: id, baseUpdatedAt })
@@ -122,7 +123,7 @@ export const useSalesStore = defineStore('sales', () => {
         method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'POST', path:'/api/invoices/items', body, entity:'invoice_item', entityId: body.id, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to add item'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_item() })))
       await fetchInvoice(invoiceId)
       await fetchInvoices()
       return res.json()
@@ -141,7 +142,7 @@ export const useSalesStore = defineStore('sales', () => {
     try {
       const res = await apiFetch(path, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path, body:null, entity:'invoice_item', entityId: itemId, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to remove item'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_delete({ resource: m.mobile_resource_item() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path, body: null, entity: 'invoice_item', entityId: itemId, baseUpdatedAt })
@@ -160,7 +161,7 @@ export const useSalesStore = defineStore('sales', () => {
       const res = await apiFetch('/api/payments', {
         method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to register payment'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_payment() })))
       await fetchInvoice(payload.invoiceId)
       await fetchInvoices()
       return res.json()

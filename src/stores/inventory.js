@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, readConflictResponse, jsonHeaders, readError } from '../lib/api'
 import { useMutationStore } from './mutations'
@@ -8,14 +9,14 @@ import { normalizeProduct } from './catalog'
 function pinValue(value) {
   if (value === undefined || value === null) return null
   if (typeof value === 'number') {
-    if (!Number.isFinite(value) || value < 0) throw new Error('Invalid pinned price')
+    if (!Number.isFinite(value) || value < 0) throw new Error(m.mobile_error_invalid_field({ field: m.mobile_field_pinned_price() }))
     return value === 0 ? '' : value.toFixed(2)
   }
   const text = String(value).trim()
   if (!text) return ''
-  if (!/^\d+(\.\d{1,2})?$/.test(text)) throw new Error('Invalid pinned price')
+  if (!/^\d+(\.\d{1,2})?$/.test(text)) throw new Error(m.mobile_error_invalid_field({ field: m.mobile_field_pinned_price() }))
   const n = Number(text)
-  if (!Number.isFinite(n) || n < 0) throw new Error('Invalid pinned price')
+  if (!Number.isFinite(n) || n < 0) throw new Error(m.mobile_error_invalid_field({ field: m.mobile_field_pinned_price() }))
   return n === 0 ? '' : n.toFixed(2)
 }
 
@@ -34,7 +35,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     error.value = ''
     try {
       const res = await apiFetch('/api/products?include_unpriced=1')
-      if (!res.ok) throw new Error(await readError(res, 'Failed to fetch products'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_products() })))
       const data = await res.json()
       products.value = (data.products || []).map(normalizeProduct)
       if (data.catalogVersion !== undefined) catalogVersion.value = data.catalogVersion
@@ -78,7 +79,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   async function fetchCategories() {
     try {
       const res = await apiFetch('/api/categories')
-      if (!res.ok) throw new Error('Failed to fetch categories')
+      if (!res.ok) throw new Error(m.mobile_error_fetch({ resource: m.mobile_resource_categories() }))
       const data = await res.json()
       categories.value = data.categories || []
     } catch (e) {
@@ -89,7 +90,7 @@ export const useInventoryStore = defineStore('inventory', () => {
   async function fetchBrands() {
     try {
       const res = await apiFetch('/api/brands')
-      if (!res.ok) throw new Error('Failed to fetch brands')
+      if (!res.ok) throw new Error(m.mobile_error_fetch({ resource: m.mobile_resource_brands() }))
       const data = await res.json()
       brands.value = data.brands || []
     } catch (e) {
@@ -198,7 +199,7 @@ export const useInventoryStore = defineStore('inventory', () => {
         await resolveConflict(res)
         return
       }
-      if (!res.ok) throw new Error(await readError(res, 'Failed to set pinned price'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_pinned_price() })))
     } catch (e) {
       if (e.conflict) throw e
       if (!navigator.onLine || e instanceof TypeError) {
@@ -219,7 +220,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     try {
       const res = await apiFetch(`/api/products/manage?sku=${encodeURIComponent(sku)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/products/manage?sku=${encodeURIComponent(sku)}${q}`, body:null, entity:'product', entityId: sku, baseUpdatedAt: baseCatalogVersion, fallback: 'Conflict' })
-      if (!res.ok) throw new Error('Failed to archive product')
+      if (!res.ok) throw new Error(m.mobile_error_archive({ resource: m.mobile_resource_product() }))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/products/manage?sku=${encodeURIComponent(sku)}${q}`, body: null, entity: 'product', entityId: sku, baseUpdatedAt: baseCatalogVersion })
@@ -238,7 +239,7 @@ export const useInventoryStore = defineStore('inventory', () => {
         headers: jsonHeaders(),
         body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error('Failed to create category')
+      if (!res.ok) throw new Error(m.mobile_error_create({ resource: m.mobile_resource_category() }))
     } catch (e) {
       if (!navigator.onLine || e instanceof TypeError) {
         await useMutationStore().enqueue({ method: 'POST', path: '/api/categories', body, entity: 'category', entityId: body.id })
@@ -255,7 +256,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     try {
       const res = await apiFetch(`/api/categories/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/categories/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'category', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error('Failed to delete category')
+      if (!res.ok) throw new Error(m.mobile_error_delete({ resource: m.mobile_resource_category() }))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/categories/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'category', entityId: id, baseUpdatedAt })
@@ -274,7 +275,7 @@ export const useInventoryStore = defineStore('inventory', () => {
         headers: jsonHeaders(),
         body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error('Failed to create brand')
+      if (!res.ok) throw new Error(m.mobile_error_create({ resource: m.mobile_resource_brand() }))
     } catch (e) {
       if (!navigator.onLine || e instanceof TypeError) {
         await useMutationStore().enqueue({ method: 'POST', path: '/api/brands', body, entity: 'brand', entityId: body.id })
@@ -291,7 +292,7 @@ export const useInventoryStore = defineStore('inventory', () => {
     try {
       const res = await apiFetch(`/api/brands/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/brands/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'brand', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error('Failed to delete brand')
+      if (!res.ok) throw new Error(m.mobile_error_delete({ resource: m.mobile_resource_brand() }))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/brands/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'brand', entityId: id, baseUpdatedAt })

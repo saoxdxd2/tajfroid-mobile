@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import heroImg from '../assets/hero.png'
 import viteLogo from '../assets/vite.svg'
 import vueLogo from '../assets/vue.svg'
+import { m } from '../lib/messages.js'
 
 const count = ref(0)
 </script>
@@ -11,15 +12,15 @@ const count = ref(0)
   <section id="center">
     <div class="hero">
       <img :src="heroImg" class="base" width="170" height="179" alt="" />
-      <img :src="vueLogo" class="framework" alt="Vue logo" />
-      <img :src="viteLogo" class="vite" alt="Vite logo" />
+      <img :src="vueLogo" class="framework" :alt="m.mobile_helloworld_vue_logo_1r5w4()" />
+      <img :src="viteLogo" class="vite" :alt="m.mobile_helloworld_vite_logo_j19ym()" />
     </div>
     <div>
-      <h1>Get started</h1>
-      <p>Edit <code>src/App.vue</code> and save to test <code>HMR</code></p>
+      <h1>{{ m.mobile_helloworld_pour_commencer_qgq2p() }}</h1>
+      <p>{{ m.mobile_helloworld_edit_src_app_vue_and_1rq02() }}</code></p>
     </div>
     <button type="button" class="counter" @click="count++">
-      Count is {{ count }}
+      {{ m.mobile_helloworld_count_is_bvuva() }} {{ count }}
     </button>
   </section>
 
@@ -30,19 +31,19 @@ const count = ref(0)
       <svg class="icon" role="presentation" aria-hidden="true">
         <use href="/icons.svg#documentation-icon"></use>
       </svg>
-      <h2>Documentation</h2>
-      <p>Your questions, answered</p>
+      <h2>{{ m.cookie_docs() }}</h2>
+      <p>{{ m.mobile_helloworld_vos_questions_avec_des_reponses_lr4nh() }}</p>
       <ul>
         <li>
           <a href="https://vite.dev/" target="_blank">
             <img class="logo" :src="viteLogo" alt="" />
-            Explore Vite
+            {{ m.mobile_helloworld_explore_vite_iuz7l() }}
           </a>
         </li>
         <li>
           <a href="https://vuejs.org/" target="_blank">
             <img class="button-icon" :src="vueLogo" alt="" />
-            Learn more
+            {{ m.mobile_helloworld_learn_more_1sij1() }}
           </a>
         </li>
       </ul>
@@ -51,15 +52,15 @@ const count = ref(0)
       <svg class="icon" role="presentation" aria-hidden="true">
         <use href="/icons.svg#social-icon"></use>
       </svg>
-      <h2>Connect with us</h2>
-      <p>Join the Vite community</p>
+      <h2>{{ m.mobile_helloworld_suivez_nous_1uec1() }}</h2>
+      <p>{{ m.mobile_helloworld_rejoignez_la_communaute_vite_fsjre() }}</p>
       <ul>
         <li>
           <a href="https://github.com/vitejs/vite" target="_blank">
             <svg class="button-icon" role="presentation" aria-hidden="true">
               <use href="/icons.svg#github-icon"></use>
             </svg>
-            GitHub
+            {{ m.mobile_helloworld_github_1wmi5() }}
           </a>
         </li>
         <li>
@@ -67,7 +68,7 @@ const count = ref(0)
             <svg class="button-icon" role="presentation" aria-hidden="true">
               <use href="/icons.svg#discord-icon"></use>
             </svg>
-            Discord
+            {{ m.mobile_helloworld_discord_cyi4m() }}
           </a>
         </li>
         <li>
@@ -75,7 +76,7 @@ const count = ref(0)
             <svg class="button-icon" role="presentation" aria-hidden="true">
               <use href="/icons.svg#x-icon"></use>
             </svg>
-            X.com
+            {{ m.mobile_helloworld_x_com_15f2s() }}
           </a>
         </li>
         <li>
@@ -83,7 +84,7 @@ const count = ref(0)
             <svg class="button-icon" role="presentation" aria-hidden="true">
               <use href="/icons.svg#bluesky-icon"></use>
             </svg>
-            Bluesky
+            {{ m.mobile_helloworld_bluesky_7l5fw() }}
           </a>
         </li>
       </ul>

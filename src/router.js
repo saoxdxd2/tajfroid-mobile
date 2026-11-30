@@ -14,7 +14,10 @@ import CustomersView from './views/CustomersView.vue'
 import SuppliersView from './views/SuppliersView.vue'
 import ScanView from './views/ScanView.vue'
 import QueueView from './views/QueueView.vue'
+import JobsView from './views/JobsView.vue'
+import JobDetailView from './views/JobDetailView.vue'
 import AccountView from './views/AccountView.vue'
+import ApkInstallView from './views/ApkInstallView.vue'
 
 const routes = [
   { path: '/', redirect: '/catalog' },
@@ -33,7 +36,10 @@ const routes = [
   { path: '/suppliers', component: SuppliersView },
   { path: '/scan', component: ScanView },
   { path: '/queue', component: QueueView },
+  { path: '/jobs', component: JobsView },
+  { path: '/jobs/:id', component: JobDetailView },
   { path: '/account', component: AccountView },
+  { path: '/apk-install', component: ApkInstallView },
 ]
 
 export default createRouter({ history: createWebHistory(), routes })

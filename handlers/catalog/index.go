@@ -41,7 +41,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	rows, err := db.Execute("SELECT sku, name, sale_price, pinned_price, vat_rate, stock, active, category, brand, no_sku, display_sku, sku_warning, is_return, return_qty, sealed_qty, return_label, price_status FROM catalog")
+	rows, err := db.Execute("SELECT sku, name, sale_price, pinned_price, vat_rate, stock, active, category, brand, no_sku, display_sku, sku_warning, is_return, return_qty, sealed_qty, return_label, price_status, market_price, market_price_url FROM catalog")
 	if err != nil {
 		// Backward-compatible fallback if older DB has not run migration yet
 		rows, err = db.Execute("SELECT sku, name, sale_price, pinned_price, vat_rate, stock, active, category, brand FROM catalog")
@@ -65,9 +65,18 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		stock := lib.ToInt(row[5])
 		sealedQty := stock
 		var returnLabel interface{}
+		var marketPrice, marketPriceURL interface{}
 		priceStatus := "PRICED"
 		if !priced {
 			priceStatus = "NO_PRICE"
+		}
+		// The fallback SELECT below predates these columns; keep them null for
+		// databases that have not run the market-price migration yet.
+		if len(row) >= 18 {
+			marketPrice = lib.NullIface(row[17])
+		}
+		if len(row) >= 19 {
+			marketPriceURL = lib.NullIface(row[18])
 		}
 		if len(row) >= 17 {
 			noSKU = lib.ToInt(row[9]) == 1
@@ -86,25 +95,27 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		products = append(products, map[string]interface{}{
-			"sku":             sku,
-			"display_sku":     displaySKU,
-			"no_sku":          noSKU,
-			"sku_warning":     skuWarning,
-			"name":            lib.ToString(row[1]),
-			"sale_price":      lib.ToString(row[2]),
-			"pinned_price":    lib.NullIface(row[3]),
-			"effective_price": effectivePrice,
-			"priced":          priced,
-			"price_status":    priceStatus,
-			"vat_rate":        lib.ToString(row[4]),
-			"stock":           stock,
-			"sealed_qty":      sealedQty,
-			"is_return":       isReturn,
-			"return_qty":      returnQty,
-			"return_label":    returnLabel,
-			"active":          lib.ToInt(row[6]) == 1,
-			"category":        lib.NullIface(row[7]),
-			"brand":           lib.NullIface(row[8]),
+			"sku":              sku,
+			"display_sku":      displaySKU,
+			"no_sku":           noSKU,
+			"sku_warning":      skuWarning,
+			"name":             lib.ToString(row[1]),
+			"sale_price":       lib.ToString(row[2]),
+			"pinned_price":     lib.NullIface(row[3]),
+			"effective_price":  effectivePrice,
+			"priced":           priced,
+			"price_status":     priceStatus,
+			"vat_rate":         lib.ToString(row[4]),
+			"stock":            stock,
+			"sealed_qty":       sealedQty,
+			"is_return":        isReturn,
+			"return_qty":       returnQty,
+			"return_label":     returnLabel,
+			"market_price":     marketPrice,
+			"market_price_url": marketPriceURL,
+			"active":           lib.ToInt(row[6]) == 1,
+			"category":         lib.NullIface(row[7]),
+			"brand":            lib.NullIface(row[8]),
 		})
 	}
 	w.Header().Set("Content-Type", "application/json")

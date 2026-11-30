@@ -1,116 +1,116 @@
 <template>
   <div class="view">
-    <h1>Finance</h1>
+    <h1>{{ m.mobile_finance_finance_1uyp6() }}</h1>
     <div class="tabs">
-      <button v-for="t in tabs" :key="t" :class="{ active: tab === t }" @click="tab = t">{{ t }}</button>
+      <button v-for="t in tabs" :key="t.id" :class="{ active: tab === t.id }" @click="tab = t.id">{{ t.label }}</button>
     </div>
 
     <p v-if="store.error" class="error">{{ store.error }}</p>
 
     <!-- Overview -->
     <div v-if="tab === 'Overview'">
-      <p v-if="store.loading && !summary">Loading...</p>
+      <p v-if="store.loading && !summary">{{ m.admin_products_chargement() }}</p>
       <template v-if="summary">
         <div class="cards">
-          <div class="card in"><span>Money in</span><strong>{{ summary.inflow }} DH</strong></div>
-          <div class="card out"><span>Money out</span><strong>{{ summary.outflow }} DH</strong></div>
-          <div class="card net"><span>Net</span><strong>{{ summary.net }} DH</strong></div>
+          <div class="card in"><span>{{ m.mobile_finance_entrees_d_argent_2xqzq() }}</span><strong>{{ summary.inflow }} DH</strong></div>
+          <div class="card out"><span>{{ m.mobile_finance_sorties_d_argent_1xvv6() }}</span><strong>{{ summary.outflow }} DH</strong></div>
+          <div class="card net"><span>{{ m.mobile_finance_net_14jjp() }}</span><strong>{{ summary.net }} DH</strong></div>
         </div>
-        <h3>Debtors — {{ summary.totalOutstanding }} DH</h3>
+        <h3>{{ m.mobile_finance_debiteurs_3ez4m() }} {{ summary.totalOutstanding }} DH</h3>
         <ul class="list">
           <li v-for="d in summary.debtors" :key="d.customerId" class="row">
             <strong>{{ d.companyName }}</strong>
             <span class="due">{{ d.outstanding }} DH</span>
           </li>
         </ul>
-        <p v-if="!summary.debtors.length" class="empty-state">{{ COPY.empty.financeDebtors }}</p>
+        <p v-if="!summary.debtors.length" class="empty-state">{{ m.mobile_empty_finance_debtors() }}</p>
 
-        <h3>Checks due soon</h3>
+        <h3>{{ m.mobile_finance_cheques_a_echeance_1hmlf() }}</h3>
         <ul class="list">
           <li v-for="c in summary.upcomingChecks" :key="c.id" class="row">
             <span>{{ c.direction === 'Incoming' ? '📥' : '📤' }} #{{ c.checkNumber }} — {{ c.partyName }}</span>
-            <span>{{ c.amount }} DH · {{ formatDate(c.dueDate) }}</span>
+            <span>{{ c.amount }} {{ m.mobile_finance_dh_1ncpu() }} {{ formatDate(c.dueDate) }}</span>
           </li>
         </ul>
-        <p v-if="!summary.upcomingChecks.length" class="empty-state">{{ COPY.empty.financeChecksDue }}</p>
+        <p v-if="!summary.upcomingChecks.length" class="empty-state">{{ m.mobile_empty_finance_checks_due() }}</p>
       </template>
     </div>
 
     <!-- Checks -->
     <div v-if="tab === 'Checks'">
       <div class="toolbar">
-        <button @click="showCheck = !showCheck">{{ showCheck ? 'Cancel' : '+ New check' }}</button>
-        <button @click="refreshChecks">Refresh</button>
+        <button @click="showCheck = !showCheck">{{ showCheck ? m.mobile_cancel() : m.mobile_finance_new_check_short() }}</button>
+        <button @click="refreshChecks">{{ m.dealer_refresh() }}</button>
       </div>
       <div v-if="showCheck" class="form-card">
-        <h3>New check</h3>
-        <label>Direction</label>
+        <h3>{{ m.mobile_finance_nouveau_cheque_m1nid() }}</h3>
+        <label>{{ m.mobile_finance_sens_1nd4y() }}</label>
         <select v-model="checkForm.direction">
-          <option value="Incoming">Incoming (from customer)</option>
-          <option value="Outgoing">Outgoing (to supplier)</option>
+          <option value="Incoming">{{ m.mobile_finance_recu_client_9xtgr() }}</option>
+          <option value="Outgoing">{{ m.mobile_finance_emis_fournisseur_1xn53() }}</option>
         </select>
-        <label>Customer / supplier</label>
+        <label>{{ m.mobile_finance_client_fournisseur_fucpt() }}</label>
         <select v-if="checkForm.direction === 'Incoming'" v-model="checkForm.customerId">
-          <option value="">-- Select customer --</option>
+          <option value="">{{ m.mobile_finance_choisir_un_client_mpc0n() }}</option>
           <option v-for="c in customers.customers" :key="c.id" :value="c.id">{{ c.companyName }}</option>
         </select>
         <select v-else v-model="checkForm.supplierId">
-          <option value="">-- Select supplier --</option>
+          <option value="">{{ m.mobile_purchases_select_supplier() }}</option>
           <option v-for="s in suppliers.suppliers" :key="s.id" :value="s.id">{{ s.companyName }}</option>
         </select>
-        <label>Check number</label>
+        <label>{{ m.mobile_finance_numero_de_cheque_1gjdg() }}</label>
         <input v-model="checkForm.checkNumber" placeholder="123456" />
-        <label>Amount (DH)</label>
+        <label>{{ m.mobile_finance_montant_dh_1oh77() }}</label>
         <input v-model="checkForm.amount" type="number" step="0.01" />
-        <label>Due date</label>
+        <label>{{ m.dealer_due_date() }}</label>
         <input v-model="checkForm.dueDate" type="date" />
-        <label>Bank</label>
-        <input v-model="checkForm.bank" placeholder="Bank" />
-        <label>Notes</label>
-        <input v-model="checkForm.notes" placeholder="Notes" />
-        <button @click="addCheck">Save check</button>
+        <label>{{ m.mobile_finance_banque_4gs98() }}</label>
+        <input v-model="checkForm.bank" :placeholder="m.mobile_finance_banque_4gs98()" />
+        <label>{{ m.mobile_sales_notes() }}</label>
+        <input v-model="checkForm.notes" :placeholder="m.mobile_sales_notes()" />
+        <button @click="addCheck">{{ m.mobile_finance_enregistrer_le_cheque_1dds2() }}</button>
         <p v-if="msg" class="error">{{ msg }}</p>
       </div>
       <ul class="list">
         <li v-for="c in store.checks" :key="c.id" class="block">
           <div class="row">
             <strong>{{ c.direction === 'Incoming' ? '📥' : '📤' }} #{{ c.checkNumber }} — {{ c.partyName }}</strong>
-            <span class="badge" :class="c.status.toLowerCase()">{{ c.status }}</span>
+            <span class="badge" :class="c.status.toLowerCase()">{{ checkStatusFr(c.status) }}</span>
           </div>
           <div class="row muted">
-            <span>{{ c.amount }} DH · due {{ formatDate(c.dueDate) }}</span>
+            <span>{{ c.amount }} {{ m.mobile_finance_dh_echeance_2h2p3() }} {{ formatDate(c.dueDate) }}</span>
             <span v-if="c.bank">{{ c.bank }}</span>
           </div>
           <div class="row actions">
-            <button v-if="c.status === 'Pending'" @click="move(c, 'Deposited')">Deposit</button>
-            <button v-if="c.status === 'Pending' || c.status === 'Deposited'" @click="move(c, 'Cleared')">Cleared</button>
-            <button v-if="c.status === 'Deposited'" @click="move(c, 'Bounced')" class="danger">Bounced</button>
-            <button v-if="c.status === 'Pending' || c.status === 'Bounced'" @click="move(c, 'Cancelled')" class="danger">Cancel</button>
+            <button v-if="c.status === 'Pending'" @click="move(c, 'Deposited')">{{ m.mobile_finance_deposer_oofu4() }}</button>
+            <button v-if="c.status === 'Pending' || c.status === 'Deposited'" @click="move(c, 'Cleared')">{{ m.mobile_finance_encaisse_1pgg6() }}</button>
+            <button v-if="c.status === 'Deposited'" @click="move(c, 'Bounced')" class="danger">{{ m.mobile_finance_rejete_equao() }}</button>
+            <button v-if="c.status === 'Pending' || c.status === 'Bounced'" @click="move(c, 'Cancelled')" class="danger">{{ m.admin_annuler() }}</button>
           </div>
         </li>
       </ul>
-      <p v-if="!store.checks.length" class="empty-state">{{ COPY.empty.financeChecks }}</p>
+      <p v-if="!store.checks.length" class="empty-state">{{ m.mobile_empty_finance_checks() }}</p>
     </div>
 
     <!-- Expenses -->
     <div v-if="tab === 'Expenses'">
       <div class="toolbar">
-        <button @click="showExpense = !showExpense">{{ showExpense ? 'Cancel' : '+ New expense' }}</button>
-        <button @click="store.fetchExpenses()">Refresh</button>
+        <button @click="showExpense = !showExpense">{{ showExpense ? m.mobile_cancel() : m.mobile_finance_new_expense_short() }}</button>
+        <button @click="store.fetchExpenses()">{{ m.dealer_refresh() }}</button>
       </div>
       <div v-if="showExpense" class="form-card">
-        <h3>New expense</h3>
-        <label>Category</label>
+        <h3>{{ m.mobile_finance_nouvelle_depense_1ahki() }}</h3>
+        <label>{{ m.catalog_category_chip() }}</label>
         <select v-model="expenseForm.category">
-          <option v-for="c in categories" :key="c" :value="c">{{ c }}</option>
+          <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.label }}</option>
         </select>
-        <label>Description</label>
-        <input v-model="expenseForm.description" placeholder="What was paid" />
-        <label>Amount (DH)</label>
+        <label>{{ m.admin_promotions_description() }}</label>
+        <input v-model="expenseForm.description" :placeholder="m.mobile_finance_ce_qui_a_ete_paye_1hg9t()" />
+        <label>{{ m.mobile_finance_montant_dh_1oh77() }}</label>
         <input v-model="expenseForm.amount" type="number" step="0.01" />
-        <label>Reference (blank = auto)</label>
+        <label>{{ m.mobile_finance_reference_vide_auto_s71hp() }}</label>
         <input v-model="expenseForm.reference" placeholder="EXP-26-01" />
-        <button @click="addExpense">Save expense</button>
+        <button @click="addExpense">{{ m.mobile_finance_enregistrer_la_depense_1ukjy() }}</button>
         <p v-if="msg" class="error">{{ msg }}</p>
       </div>
       <ul class="list">
@@ -121,16 +121,16 @@
           </div>
           <div class="right">
             <strong>{{ e.amount }} DH</strong>
-            <button @click="removeExpense(e)" class="danger small">Archive</button>
+            <button @click="removeExpense(e)" class="danger small">{{ m.web_admin_archiver_1i8ga() }}</button>
           </div>
         </li>
       </ul>
-      <p v-if="!store.expenses.length" class="empty-state">{{ COPY.empty.financeExpenses }}</p>
+      <p v-if="!store.expenses.length" class="empty-state">{{ m.mobile_empty_finance_expenses() }}</p>
     </div>
 
     <!-- Journal -->
     <div v-if="tab === 'Journal'">
-      <div class="toolbar"><button @click="store.fetchJournal()">Refresh</button></div>
+      <div class="toolbar"><button @click="store.fetchJournal()">{{ m.dealer_refresh() }}</button></div>
       <ul class="list">
         <li v-for="e in store.journal" :key="e.id" class="row">
           <div>
@@ -143,7 +143,7 @@
           </div>
         </li>
       </ul>
-      <p v-if="!store.journal.length" class="empty-state">{{ COPY.empty.financeJournal }}</p>
+      <p v-if="!store.journal.length" class="empty-state">{{ m.mobile_empty_finance_journal() }}</p>
     </div>
   </div>
 </template>
@@ -153,18 +153,31 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useFinanceStore } from '../stores/finance'
 import { useCustomerStore } from '../stores/customers'
 import { useSupplierStore } from '../stores/suppliers'
-import { COPY } from '../lib/copy'
-
+import { m } from '../lib/messages.js'
 const store = useFinanceStore()
 const customers = useCustomerStore()
 const suppliers = useSupplierStore()
-const tabs = ['Overview', 'Checks', 'Expenses', 'Journal']
+const tabs = [
+  { id: 'Overview', label: 'Vue d’ensemble' },
+  { id: 'Checks', label: 'Chèques' },
+  { id: 'Expenses', label: 'Dépenses' },
+  { id: 'Journal', label: 'Journal' },
+]
 const tab = ref('Overview')
 const summary = computed(() => store.summary)
 const msg = ref('')
 const showCheck = ref(false)
 const showExpense = ref(false)
-const categories = ['Salary', 'Utilities', 'Rent', 'Equipment', 'Marketing', 'Travel', 'Tax', 'Other']
+const categories = [
+  { id: 'Salary', label: 'Salaire' },
+  { id: 'Utilities', label: 'Charges' },
+  { id: 'Rent', label: 'Loyer' },
+  { id: 'Equipment', label: 'Équipement' },
+  { id: 'Marketing', label: 'Marketing' },
+  { id: 'Travel', label: 'Déplacement' },
+  { id: 'Tax', label: 'Impôt' },
+  { id: 'Other', label: 'Autre' },
+]
 
 const checkForm = ref({
   direction: 'Incoming', customerId: '', supplierId: '', checkNumber: '',
@@ -185,6 +198,20 @@ watch(tab, (t) => {
   if (t === 'Expenses') store.fetchExpenses()
   if (t === 'Journal') store.fetchJournal()
 })
+
+function checkStatusFr(status) {
+  return {
+    Pending: m.mobile_check_status_pending(),
+    Deposited: m.mobile_check_status_deposited(),
+    Cleared: m.mobile_check_status_cleared(),
+    Bounced: m.mobile_check_status_bounced(),
+    Cancelled: m.mobile_check_status_cancelled(),
+  }[status] || status
+}
+
+function categoryFr(category) {
+  return categories.find(c => c.id === category)?.label || category
+}
 
 function formatDate(ts) {
   const n = Number(ts)
@@ -215,11 +242,11 @@ async function addCheck() {
 }
 
 async function move(check, status) {
-  if (!confirm(`Move check #${check.checkNumber} to ${status}?`)) return
+  if (!confirm(m.mobile_check_move_confirm({ number: check.checkNumber, status: checkStatusFr(status) }))) return
   try {
     await store.setCheckStatus(check.id, status, check.updatedAt)
   } catch (e) {
-    if (e.conflict) alert('Conflict: check changed on another device. Refreshing.')
+    if (e.conflict) alert(m.mobile_check_conflict())
     else alert(e.message)
     await store.fetchChecks()
   }
@@ -237,7 +264,7 @@ async function addExpense() {
 }
 
 async function removeExpense(exp) {
-  if (!confirm('Archive this expense?')) return
+  if (!confirm(m.mobile_expense_archive_confirm())) return
   try { await store.archiveExpense(exp.id, exp.updatedAt) } catch (e) { alert(e.message) }
 }
 </script>

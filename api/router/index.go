@@ -42,6 +42,10 @@ import (
 	invoices "tajfroid-mobile/handlers/invoices"
 	invoicesitems "tajfroid-mobile/handlers/invoices-items"
 	invoicesmanage "tajfroid-mobile/handlers/invoices-manage"
+	jobs "tajfroid-mobile/handlers/jobs"
+	jobsmanage "tajfroid-mobile/handlers/jobs-manage"
+	jobsparts "tajfroid-mobile/handlers/jobs-parts"
+	jobsphotos "tajfroid-mobile/handlers/jobs-photos"
 	journal "tajfroid-mobile/handlers/journal"
 	pair "tajfroid-mobile/handlers/pair"
 	payments "tajfroid-mobile/handlers/payments"
@@ -241,6 +245,15 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		purchasesmanage.Handler(w, r)
 	case "purchases/items":
 		purchasesitems.Handler(w, r)
+
+	case "jobs":
+		jobs.Handler(w, r)
+	case "jobs/manage":
+		jobsmanage.Handler(w, r)
+	case "jobs/photos":
+		jobsphotos.Handler(w, r)
+	case "jobs/parts":
+		jobsparts.Handler(w, r)
 
 	case "checks":
 		checks.Handler(w, r)

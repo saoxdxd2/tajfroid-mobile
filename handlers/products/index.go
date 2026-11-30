@@ -28,7 +28,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	db := lib.NewTurso()
 	switch r.Method {
 	case http.MethodGet:
-		res, err := db.Execute("SELECT sku, name, description, purchase_price, sale_price, pinned_price, vat_rate, stock, active, category, brand FROM catalog ORDER BY name ASC")
+		res, err := db.Execute("SELECT sku, name, description, purchase_price, sale_price, pinned_price, vat_rate, stock, active, category, brand, market_price, market_price_url FROM catalog ORDER BY name ASC")
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -51,20 +51,29 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			if !priced && !includeUnpriced {
 				continue
 			}
+			var marketPrice, marketPriceURL interface{}
+			if len(row) >= 12 {
+				marketPrice = lib.NullIface(row[11])
+			}
+			if len(row) >= 13 {
+				marketPriceURL = lib.NullIface(row[12])
+			}
 			items = append(items, map[string]interface{}{
-				"sku":            row[0],
-				"name":           row[1],
-				"description":    lib.NullStr(row[2]),
-				"purchasePrice":  row[3],
-				"salePrice":      row[4],
-				"pinnedPrice":    lib.NullIface(row[5]),
-				"effectivePrice": effectivePrice,
-				"priced":         priced,
-				"vatRate":        row[6],
-				"stock":          lib.ToInt(row[7]),
-				"active":         lib.ToInt(row[8]) == 1,
-				"category":       lib.NullStr(row[9]),
-				"brand":          lib.NullStr(row[10]),
+				"sku":              row[0],
+				"name":             row[1],
+				"description":      lib.NullStr(row[2]),
+				"purchasePrice":    row[3],
+				"salePrice":        row[4],
+				"pinnedPrice":      lib.NullIface(row[5]),
+				"effectivePrice":   effectivePrice,
+				"priced":           priced,
+				"vatRate":          row[6],
+				"stock":            lib.ToInt(row[7]),
+				"active":           lib.ToInt(row[8]) == 1,
+				"category":         lib.NullStr(row[9]),
+				"brand":            lib.NullStr(row[10]),
+				"market_price":     marketPrice,
+				"market_price_url": marketPriceURL,
 			})
 		}
 		w.Header().Set("Content-Type", "application/json")

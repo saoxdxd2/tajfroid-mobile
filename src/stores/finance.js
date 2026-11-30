@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, readConflictResponse, readError, jsonHeaders } from '../lib/api'
 import { useMutationStore } from './mutations'
@@ -20,7 +21,7 @@ export const useFinanceStore = defineStore('finance', () => {
       if (start) params.set('start', start)
       if (end) params.set('end', end)
       const res = await apiFetch(`/api/finance?${params}`)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load finance summary'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_finance_summary() })))
       summary.value = await res.json()
     } catch (e) {
       error.value = e.message
@@ -33,7 +34,7 @@ export const useFinanceStore = defineStore('finance', () => {
     try {
       const qs = status ? `?status=${encodeURIComponent(status)}` : ''
       const res = await apiFetch(`/api/checks${qs}`)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load checks'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_checks() })))
       const data = await res.json()
       checks.value = data.checks || []
     } catch (e) {
@@ -48,7 +49,7 @@ export const useFinanceStore = defineStore('finance', () => {
       const res = await apiFetch('/api/checks', {
         method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to create check'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_check() })))
       await fetchChecks()
       return res.json()
     } catch (e) {
@@ -68,7 +69,7 @@ export const useFinanceStore = defineStore('finance', () => {
         method: 'PUT', headers: jsonHeaders(), body: JSON.stringify(payload),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'PUT', path:`/api/checks/manage?id=${encodeURIComponent(id)}`, body: payload, entity:'check', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to update check'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_check() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'PUT', path: `/api/checks/manage?id=${encodeURIComponent(id)}`, body: payload, entity: 'check', entityId: id, baseUpdatedAt })
@@ -83,7 +84,7 @@ export const useFinanceStore = defineStore('finance', () => {
   async function fetchExpenses(includeArchived = false) {
     try {
       const res = await apiFetch(`/api/expenses${includeArchived ? '?archived=1' : ''}`)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load expenses'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_expenses() })))
       const data = await res.json()
       expenses.value = data.expenses || []
     } catch (e) {
@@ -103,7 +104,7 @@ export const useFinanceStore = defineStore('finance', () => {
         await fetchExpenses(); await fetchSummary()
         return { id: body.id, idempotent: true }
       }
-      if (!res.ok) throw new Error(conflict?.error || await readError(res, 'Failed to create expense'))
+      if (!res.ok) throw new Error(conflict?.error || await readError(res, m.mobile_error_create({ resource: m.mobile_resource_expense() })))
       await fetchExpenses()
       await fetchSummary()
       return res.json()
@@ -121,7 +122,7 @@ export const useFinanceStore = defineStore('finance', () => {
     try {
       const res = await apiFetch(`/api/expenses/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/expenses/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'expense', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to archive expense'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_archive({ resource: m.mobile_resource_expense() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/expenses/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'expense', entityId: id, baseUpdatedAt })
@@ -135,7 +136,7 @@ export const useFinanceStore = defineStore('finance', () => {
   async function fetchJournal() {
     try {
       const res = await apiFetch('/api/journal')
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load journal'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_journal() })))
       const data = await res.json()
       journal.value = data.entries || []
     } catch (e) {

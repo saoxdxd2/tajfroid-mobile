@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, readConflictResponse, readError, jsonHeaders } from '../lib/api'
 import { useMutationStore } from './mutations'
@@ -15,7 +16,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
     error.value = ''
     try {
       const res = await apiFetch('/api/purchases')
-      if (!res.ok) throw new Error(await readError(res, 'Failed to fetch purchases'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_purchases() })))
       const data = await res.json()
       purchases.value = data.purchases || []
     } catch (e) {
@@ -30,7 +31,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
     error.value = ''
     try {
       const res = await apiFetch(`/api/purchases/manage?id=${encodeURIComponent(id)}`)
-      if (!res.ok) throw new Error(await readError(res, 'Failed to load purchase'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_purchase() })))
       current.value = await res.json()
       return current.value
     } catch (e) {
@@ -53,7 +54,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
         await fetchAll()
         return { id: body.id, idempotent: true }
       }
-      if (!res.ok) throw new Error(conflict?.error || await readError(res, 'Failed to create purchase'))
+      if (!res.ok) throw new Error(conflict?.error || await readError(res, m.mobile_error_create({ resource: m.mobile_resource_purchase() })))
       const data = await res.json()
       await fetchAll()
       return data
@@ -72,7 +73,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
         method: 'PUT', headers: jsonHeaders(), body: JSON.stringify(payload),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'PUT', path:`/api/purchases/manage?id=${encodeURIComponent(id)}`, body: payload, entity:'purchase', entityId:id, baseUpdatedAt: payload.baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to update purchase'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_purchase() })))
       return res.json()
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
@@ -96,7 +97,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
     try {
       const res = await apiFetch(`/api/purchases/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/purchases/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'purchase', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to delete purchase'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_delete({ resource: m.mobile_resource_purchase() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/purchases/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'purchase', entityId: id, baseUpdatedAt })
@@ -115,7 +116,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
         method: 'POST', headers: jsonHeaders(), body: JSON.stringify(body),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'POST', path:'/api/purchases/items', body, entity:'purchase_item', entityId: body.id, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to add item'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_item() })))
       await fetchOne(purchaseId)
       await fetchAll()
       return res.json()
@@ -134,7 +135,7 @@ export const usePurchaseStore = defineStore('purchases', () => {
     try {
       const res = await apiFetch(path, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path, body:null, entity:'purchase_item', entityId: itemId, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to remove item'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_delete({ resource: m.mobile_resource_item() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path, body: null, entity: 'purchase_item', entityId: itemId, baseUpdatedAt })

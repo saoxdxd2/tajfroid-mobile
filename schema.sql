@@ -60,7 +60,10 @@ CREATE TABLE IF NOT EXISTS catalog (
   return_qty INTEGER NOT NULL DEFAULT 0,
   sealed_qty INTEGER NOT NULL DEFAULT 0,
   return_label TEXT,
-  price_status TEXT NOT NULL DEFAULT 'NO_PRICE'
+  price_status TEXT NOT NULL DEFAULT 'NO_PRICE',
+  -- Lowest market price seen online; NULL when no source has been recorded.
+  market_price TEXT,
+  market_price_url TEXT
 );
 
 -- HLC + Field-level CRDT sync log & field clocks
@@ -281,3 +284,139 @@ CREATE TABLE IF NOT EXISTS journal_entries (
 
 CREATE INDEX IF NOT EXISTS idx_scans_status ON scans(status);
 CREATE INDEX IF NOT EXISTS idx_scans_device ON scans(device_id);
+
+-- Technician job cards (field service / SAV). Nullable columns are normal for
+-- older snapshots and partially completed jobs; readers use COALESCE so a
+-- missing address, GPS point or signature can never break a list/detail read.
+CREATE TABLE IF NOT EXISTS jobs (
+  id TEXT PRIMARY KEY,
+  job_number TEXT NOT NULL UNIQUE,
+  customer_id TEXT,
+  customer_name TEXT NOT NULL DEFAULT '',
+  address TEXT,
+  latitude REAL,
+  longitude REAL,
+  equipment_serial TEXT,
+  equipment_label TEXT,
+  status TEXT NOT NULL DEFAULT 'open',
+  assignee TEXT,
+  sla_due_at INTEGER,
+  opened_at INTEGER,
+  resolution_notes TEXT,
+  signature_data TEXT,
+  signature_captured_at INTEGER,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS job_checklist (
+  id TEXT PRIMARY KEY,
+  job_id TEXT NOT NULL REFERENCES jobs(id),
+  label TEXT NOT NULL,
+  done INTEGER NOT NULL DEFAULT 0,
+  photo_id TEXT,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS job_photos (
+  id TEXT PRIMARY KEY,
+  job_id TEXT NOT NULL REFERENCES jobs(id),
+  checklist_id TEXT,
+  data_url TEXT NOT NULL,
+  content_type TEXT,
+  captured_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS job_parts (
+  id TEXT PRIMARY KEY,
+  job_id TEXT NOT NULL REFERENCES jobs(id),
+  sku TEXT NOT NULL,
+  name TEXT,
+  quantity INTEGER NOT NULL DEFAULT 1,
+  source TEXT NOT NULL DEFAULT 'van_depot',
+  consumed_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+-- Client-generated ids for job PUTs: a replayed phone write is acknowledged,
+-- never applied twice. Photos/parts use their client id as primary key.
+CREATE TABLE IF NOT EXISTS job_mutations (
+  id TEXT PRIMARY KEY,
+  job_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_jobs_status_sla ON jobs(status, sla_due_at);
+CREATE INDEX IF NOT EXISTS idx_jobs_customer ON jobs(customer_id);
+CREATE INDEX IF NOT EXISTS idx_job_checklist_job ON job_checklist(job_id, position);
+CREATE INDEX IF NOT EXISTS idx_job_photos_job ON job_photos(job_id, checklist_id);
+CREATE INDEX IF NOT EXISTS idx_job_parts_job ON job_parts(job_id, sku);
+
+-- ---------------------------------------------------------------------------
+-- Normalized catalog variables & i18n metadata (mirrors the D1/Drizzle/PC stores)
+-- ---------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS attributes (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  label_fr TEXT NOT NULL,
+  label_en TEXT NOT NULL,
+  label_ar TEXT NOT NULL,
+  unit_fr TEXT NOT NULL DEFAULT '',
+  unit_en TEXT NOT NULL DEFAULT '',
+  unit_ar TEXT NOT NULL DEFAULT '',
+  value_type TEXT NOT NULL DEFAULT 'option',
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  is_active INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS idx_attributes_active ON attributes(is_active, sort_order);
+
+CREATE TABLE IF NOT EXISTS attribute_options (
+  id TEXT PRIMARY KEY,
+  attribute_id TEXT NOT NULL REFERENCES attributes(id) ON DELETE CASCADE,
+  code TEXT NOT NULL,
+  label_fr TEXT NOT NULL,
+  label_en TEXT NOT NULL,
+  label_ar TEXT NOT NULL,
+  numeric_value REAL,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  UNIQUE (attribute_id, code)
+);
+CREATE INDEX IF NOT EXISTS idx_attribute_options_attr ON attribute_options(attribute_id, sort_order);
+
+-- category_key is the category slug (web) or localized category name (mobile/PC).
+CREATE TABLE IF NOT EXISTS category_attributes (
+  category_key TEXT NOT NULL,
+  attribute_id TEXT NOT NULL REFERENCES attributes(id) ON DELETE CASCADE,
+  required INTEGER NOT NULL DEFAULT 0,
+  filterable INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (category_key, attribute_id)
+);
+CREATE INDEX IF NOT EXISTS idx_category_attributes_attr ON category_attributes(attribute_id);
+
+-- product_key is the SKU (catalog.sku on mobile).
+CREATE TABLE IF NOT EXISTS product_attribute_values (
+  product_key TEXT NOT NULL REFERENCES catalog(sku) ON DELETE CASCADE,
+  attribute_id TEXT NOT NULL REFERENCES attributes(id) ON DELETE CASCADE,
+  option_id TEXT REFERENCES attribute_options(id) ON DELETE SET NULL,
+  value_text TEXT,
+  value_number REAL,
+  value_bool INTEGER,
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (product_key, attribute_id)
+);
+CREATE INDEX IF NOT EXISTS idx_product_attribute_values_attr ON product_attribute_values(attribute_id, option_id);
+
+CREATE TABLE IF NOT EXISTS translation_state (
+  entity TEXT NOT NULL,
+  entity_id TEXT NOT NULL,
+  locale TEXT NOT NULL CHECK (locale IN ('fr', 'en', 'ar')),
+  status TEXT NOT NULL DEFAULT 'auto' CHECK (status IN ('auto', 'pending', 'human_verified', 'needs_review')),
+  source_hash TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (entity, entity_id, locale)
+);
+CREATE INDEX IF NOT EXISTS idx_translation_state_entity ON translation_state(entity, entity_id);

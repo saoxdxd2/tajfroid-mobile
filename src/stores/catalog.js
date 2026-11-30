@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch } from '../lib/api'
 
@@ -125,7 +126,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     const flag = includeUnpriced ? '&include_unpriced=1' : ''
     const res = await apiFetch(`/api/catalog?version=${version.value}${flag}`)
     if (!includeUnpriced && res.status === 304) return
-    if (!res.ok) throw new Error(`catalog refresh failed (${res.status})`)
+    if (!res.ok) throw new Error(m.mobile_error_catalog_refresh({ status: res.status }))
     const data = await res.json()
     products.value = (data.products || []).map(normalizeProduct)
     version.value = data.version ?? version.value

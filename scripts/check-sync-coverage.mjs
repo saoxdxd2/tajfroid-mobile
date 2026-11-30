@@ -1,5 +1,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import {
+  loadI18nMessages, readSources, scanMessageCalls, checkJobCopy, checkLocaleQueueIsolation,
+} from './i18n-qa-lib.mjs'
 
 const root = process.cwd()
 const read = p => fs.readFileSync(path.join(root, p), 'utf8')
@@ -19,7 +22,7 @@ for (const dir of stateful) {
 }
 
 // 2. Create endpoints must be replay-safe (client id or natural sku key).
-const creates = ['brands', 'categories', 'checks', 'customers', 'expenses', 'invoices', 'payments', 'products', 'purchases', 'suppliers']
+const creates = ['brands', 'categories', 'checks', 'customers', 'expenses', 'invoices', 'jobs-parts', 'jobs-photos', 'payments', 'products', 'purchases', 'suppliers']
 for (const dir of creates) {
   const s = read(`handlers/${dir}/index.go`)
   check(`${dir}: idempotent create`, /body\.ID\s*!=\s*""|WHERE sku=\?/.test(s))
@@ -27,7 +30,7 @@ for (const dir of creates) {
 
 // 3. Every phone mutation action must be queued offline; every update/delete
 // must also resolve 409s. Pairing and scan upload are separate auth/blob flows.
-const entityStores = ['customers', 'finance', 'inventory', 'purchases', 'sales', 'suppliers']
+const entityStores = ['customers', 'finance', 'inventory', 'jobs', 'purchases', 'sales', 'suppliers']
 for (const name of entityStores) {
   const s = read(`src/stores/${name}.js`)
   const actions = [...s.matchAll(/async function\s+(\w+)\s*\([^)]*\)\s*\{([\s\S]*?)(?=\n  (?:async )?function |\n  return \{)/g)]
@@ -71,6 +74,41 @@ const router = read('api/router/index.go')
 check('router: single auth lookup per request', router.includes('lib.WithIdentity'))
 check('router: request id and structured logs', /lib\.RequestID\(r\)/.test(router) && /lib\.WriteRequestLog/.test(router))
 check('router: opt-in latency metrics', /OBSERVABILITY_METRICS/.test(router) && /lib\.DefaultMetrics\.Record/.test(router))
+check('router: job card routes',
+  ['case "jobs":', 'case "jobs/manage":', 'case "jobs/photos":', 'case "jobs/parts":']
+    .every(route => router.includes(route)))
+
+// 7. Technician job cards: pipeline, safe nullable reads and structured copy.
+const jobStore = read('src/stores/jobs.js')
+check('jobs: five-state pipeline',
+  ['open', 'assigned', 'parts_waiting', 'resolved', 'closed'].every(s => jobStore.includes(`'${s}'`)))
+const jobsHandler = read('handlers/jobs/index.go')
+check('jobs: COALESCE-safe nullable reads', (jobsHandler.match(/COALESCE\(/g) || []).length >= 10)
+const jobSchema = read('schema.sql')
+check('jobs: schema tables',
+  ['CREATE TABLE IF NOT EXISTS jobs', 'job_checklist', 'job_photos', 'job_parts', 'job_mutations']
+    .every(token => jobSchema.includes(token)))
+
+// Structured copy is accepted either as the legacy jobCopy()/sav object or as
+// Paraglide m.<key>() calls backed by fr/en/ar message files. English literals
+// and a mandatory COPY object are no longer assumed.
+const i18n = loadI18nMessages()
+const sources = readSources()
+const calls = scanMessageCalls(sources, i18n)
+const jobCopy = checkJobCopy(i18n, calls)
+check('copy: structured job copy or localized messages', jobCopy.ok, jobCopy.detail)
+check('i18n: message calls resolve in every locale', calls.unknown.length === 0,
+  i18n.mode === 'absent'
+    ? `${calls.keys.length} call(s); message files pending from another agent`
+    : `${calls.keys.length} call(s), ${i18n.keys.length} keys x 3 locales` +
+      (calls.unknown.length ? `; unresolved: ${calls.unknown.slice(0, 5).join(', ')}` : ''))
+
+// A locale change must never clear, replace or replay the offline mutation
+// queue; persistence has to live under its own storage key.
+for (const isolation of checkLocaleQueueIsolation(sources)) {
+  check(isolation.name, isolation.ok, isolation.detail)
+}
+
 const health = read('handlers/health/index.go')
 check('health: auth index checks', health.includes('idx_devices_token_hash') && health.includes('idx_agent_tokens_token_hash'))
 const catalog = read('handlers/agent/catalog/index.go')

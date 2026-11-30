@@ -30,9 +30,10 @@ const (
 	catalogMaxTermRunes  = 128
 	catalogMaxMoneyRunes = 64
 	catalogMaxStock      = int64(1000000000)
+	catalogMaxURLRunes   = 512
 )
 
-const catalogInsertSQL = "INSERT INTO catalog (sku, name, pinned_price, sale_price, vat_rate, stock, active, category, brand, no_sku, display_sku, sku_warning, is_return, return_qty, sealed_qty, return_label, price_status) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
+const catalogInsertSQL = "INSERT INTO catalog (sku, name, pinned_price, sale_price, vat_rate, stock, active, category, brand, no_sku, display_sku, sku_warning, is_return, return_qty, sealed_qty, return_label, price_status, market_price, market_price_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) " +
 	"ON CONFLICT(sku) DO UPDATE SET name=excluded.name, " +
 	// A legacy client that omits (or nulls) pinned_price must not wipe a pin
 	// entered on the phone. An explicit '' clears it; a decimal sets it.
@@ -41,7 +42,8 @@ const catalogInsertSQL = "INSERT INTO catalog (sku, name, pinned_price, sale_pri
 	"stock=excluded.stock, active=excluded.active, category=excluded.category, brand=excluded.brand, " +
 	"no_sku=excluded.no_sku, display_sku=excluded.display_sku, sku_warning=excluded.sku_warning, " +
 	"is_return=excluded.is_return, return_qty=excluded.return_qty, sealed_qty=excluded.sealed_qty, " +
-	"return_label=excluded.return_label, price_status=excluded.price_status"
+	"return_label=excluded.return_label, price_status=excluded.price_status, " +
+	"market_price=excluded.market_price, market_price_url=excluded.market_price_url"
 
 type catalogRow struct {
 	sku         string
@@ -61,6 +63,8 @@ type catalogRow struct {
 	sealedQty   int64
 	returnLabel lib.TursoArg
 	priceStatus string
+	marketPrice lib.TursoArg
+	marketURL   lib.TursoArg
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -172,6 +176,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 				lib.Int(p.stock), lib.Int(p.active), p.category, p.brand,
 				lib.Int(p.noSKU), p.displaySKU, p.skuWarning, lib.Int(p.isReturn), lib.Int(p.returnQty),
 				lib.Int(p.sealedQty), p.returnLabel, lib.Text(p.priceStatus),
+				p.marketPrice, p.marketURL,
 			},
 		})
 	}
@@ -277,6 +282,29 @@ func prepareCatalogProducts(raw []map[string]interface{}) ([]catalogRow, error) 
 			priceStatus = "PRICED"
 		}
 
+		// Market price is optional and sourced from the desktop research tool.
+		// Invalid values fail the whole rebuild rather than writing a bad price.
+		marketPrice := lib.Null()
+		if raw, ok := p["market_price"]; ok && raw != nil {
+			price, err := parseCatalogDecimal(raw, "")
+			if err != nil {
+				return nil, fmt.Errorf("product %d market_price: %w", i, err)
+			}
+			if price != "" {
+				marketPrice = lib.Text(price)
+			}
+		}
+		marketURL := lib.Null()
+		if raw, ok := p["market_price_url"]; ok && raw != nil {
+			url, err := cleanCatalogText(lib.ToString(raw), catalogMaxURLRunes)
+			if err != nil {
+				return nil, fmt.Errorf("product %d market_price_url: %w", i, err)
+			}
+			if url != "" && url != "<nil>" {
+				marketURL = lib.Text(url)
+			}
+		}
+
 		row := catalogRow{
 			sku:         sku,
 			name:        name,
@@ -295,6 +323,8 @@ func prepareCatalogProducts(raw []map[string]interface{}) ([]catalogRow, error) 
 			sealedQty:   sealedQty,
 			returnLabel: returnLabel,
 			priceStatus: priceStatus,
+			marketPrice: marketPrice,
+			marketURL:   marketURL,
 		}
 		if existing, ok := indexBySKU[sku]; ok {
 			rows[existing] = row

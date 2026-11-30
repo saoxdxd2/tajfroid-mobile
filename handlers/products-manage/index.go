@@ -33,7 +33,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	switch r.Method {
 	case http.MethodGet:
-		res, err := db.Execute("SELECT sku, name, description, purchase_price, sale_price, pinned_price, vat_rate, stock, active, category, brand FROM catalog WHERE sku = ?", lib.Text(sku))
+		res, err := db.Execute("SELECT sku, name, description, purchase_price, sale_price, pinned_price, vat_rate, stock, active, category, brand, market_price, market_price_url FROM catalog WHERE sku = ?", lib.Text(sku))
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -49,6 +49,13 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		}
 		row := res.Rows[0]
 		effectivePrice, priced := lib.CatalogEffectivePrice(row[5], row[4])
+		var marketPrice, marketPriceURL interface{}
+		if len(row) >= 12 {
+			marketPrice = lib.NullIface(row[11])
+		}
+		if len(row) >= 13 {
+			marketPriceURL = lib.NullIface(row[12])
+		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"sku": row[0], "name": row[1], "description": lib.NullStr(row[2]),
@@ -57,6 +64,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			"vatRate": row[6],
 			"stock":   lib.ToInt(row[7]), "active": lib.ToInt(row[8]) == 1,
 			"category": lib.NullStr(row[9]), "brand": lib.NullStr(row[10]),
+			"market_price": marketPrice, "market_price_url": marketPriceURL,
 			"catalogVersion": ver,
 		})
 

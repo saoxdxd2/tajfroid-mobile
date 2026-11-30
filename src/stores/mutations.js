@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, readError } from '../lib/api'
 
@@ -58,7 +59,7 @@ async function idbPut(item) {
       tx.objectStore(STORE).put(plainClone(item))
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error || new Error('IndexedDB write aborted'))
+      tx.onabort = () => reject(tx.error || new Error(m.mobile_error_indexeddb_write()))
     })
   } finally {
     db.close?.()
@@ -73,7 +74,7 @@ async function idbDel(id) {
       tx.objectStore(STORE).delete(id)
       tx.oncomplete = () => resolve()
       tx.onerror = () => reject(tx.error)
-      tx.onabort = () => reject(tx.error || new Error('IndexedDB delete aborted'))
+      tx.onabort = () => reject(tx.error || new Error(m.mobile_error_indexeddb_delete()))
     })
   } finally {
     db.close?.()
@@ -309,7 +310,7 @@ async function flushOnce(view) {
         view.lastError.value = detail.error
         continue
       }
-      if (!res.ok) throw new Error(await readError(res, `HTTP ${res.status}`))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_http({ status: res.status })))
       // 2xx means accepted even when the response body is invalid JSON.
       const data = await res.json().catch(() => null)
       const serverId = (data && typeof data === 'object' && (data.id || data.sku)) || item.serverId || null

@@ -1,8 +1,8 @@
 <template>
   <div>
     <div class="tabs">
-      <button :class="{ active: tab === 'scan' }" @click="tab = 'scan'">Scan</button>
-      <button :class="{ active: tab === 'queue' }" @click="tab = 'queue'">Queue</button>
+      <button :class="{ active: tab === 'scan' }" @click="tab = 'scan'">{{ m.mobile_scans_scan_1nd53() }}</button>
+      <button :class="{ active: tab === 'queue' }" @click="tab = 'queue'">{{ m.mobile_scans_queue_158hr() }}</button>
     </div>
     <ScanView v-show="tab === 'scan'" />
     <QueueView v-show="tab === 'queue'" />
@@ -13,6 +13,7 @@
 import { ref } from 'vue'
 import ScanView from './ScanView.vue'
 import QueueView from './QueueView.vue'
+import { m } from '../lib/messages.js'
 
 const tab = ref('scan')
 </script>

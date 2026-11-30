@@ -1,5 +1,9 @@
 import { createServer } from 'vite'
 import { createPinia, setActivePinia } from 'pinia'
+import path from 'node:path'
+import {
+  loadI18nMessages, readSources, scanMessageCalls, checkI18nBoot, checkLocaleQueueIsolation,
+} from './i18n-qa-lib.mjs'
 
 // Runtime chaos proof for the phone client. Everything is in memory: a fake
 // IndexedDB (including corrupt rows, index reads and injected write failures),
@@ -157,6 +161,11 @@ const failures = []
 const checks = []
 const check = (name, ok, detail = '') => (ok ? checks : failures).push(`${name}${detail ? ` — ${detail}` : ''}`)
 const tick = () => new Promise(resolve => setTimeout(resolve, 0))
+
+const i18n = loadI18nMessages()
+const sources = readSources()
+for (const c of checkI18nBoot(i18n, sources, scanMessageCalls(sources, i18n))) check(c.name, c.ok, c.detail)
+for (const c of checkLocaleQueueIsolation(sources)) check(c.name, c.ok, c.detail)
 const unhandled = []
 process.on('unhandledRejection', reason => {
   const detail = `rejection: ${reason?.stack || reason?.message || reason}`
@@ -211,7 +220,7 @@ const vite = await createServer({
   root: process.cwd(),
   logLevel: 'silent',
   appType: 'custom',
-  server: { middlewareMode: true },
+  server: { middlewareMode: true, fs: { allow: [process.cwd(), path.join(process.cwd(), '..')] } },
   plugins: [{
     name: 'stub-relay-api-for-chaos-test',
     enforce: 'pre',
@@ -225,7 +234,7 @@ const vite = await createServer({
           globalThis.__chaosApiCalls.push({ path, options })
           return globalThis.__chaosApi.impl(path, options)
         }
-        export async function readError(res, fallback = 'Request failed') {
+        export async function readError(res, fallback = '') {
           const text = await res.text().catch(() => '')
           if (!text) return fallback
           try {
@@ -318,6 +327,19 @@ try {
     counts.pending === expectedRows && counts.conflict === 0 && counts.applied === 0,
     JSON.stringify(counts))
   check('no unhandled rejection during burst', unhandled.length === 0, unhandled.join('; '))
+
+  // Locale persistence churn (FR/EN/AR) must never clear, replay or defer the
+  // offline queue, and it must never call the optional OTA i18n endpoint.
+  const localeBaseline = apiCalls.length
+  for (const locale of ['fr', 'en', 'ar', 'fr', 'ar', 'en']) {
+    localStorage.setItem('locale', locale)
+    localStorage.setItem('tajfroid.locale', locale)
+  }
+  check('locale persistence churn leaves queue untouched',
+    store.statusCounts().pending === expectedRows, JSON.stringify(store.statusCounts()))
+  check('locale persistence churn sends no relay/i18n request',
+    apiCalls.length === localeBaseline && apiCalls.every(call => !call.path.includes('/api/i18n')),
+    `calls=${apiCalls.length - localeBaseline}`)
 
   // ------------------------------------------------------------------
   // 2. Flapping connectivity + network/500/409/invalid-JSON replay.

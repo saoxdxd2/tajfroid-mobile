@@ -1,34 +1,34 @@
 <template>
   <div class="view">
-    <h1>Suppliers</h1>
+    <h1>{{ m.mobile_contacts_suppliers_xrolw() }}</h1>
     <div class="toolbar">
-      <input v-model="q" placeholder="Search name / phone / ICE" />
-      <button @click="showAdd = !showAdd">{{ showAdd ? 'Cancel' : '+ Add' }}</button>
-      <button @click="load">Refresh</button>
+      <input v-model="q" :placeholder="m.mobile_customers_search_name_phone_ice_o49et()" />
+      <button @click="showAdd = !showAdd">{{ showAdd ? m.mobile_cancel() : m.mobile_scan_add_short() }}</button>
+      <button @click="load">{{ m.dealer_refresh() }}</button>
     </div>
 
     <div v-if="showAdd" class="form-card">
-      <h3>New supplier</h3>
+      <h3>{{ m.mobile_suppliers_nouveau_fournisseur_x5d64() }}</h3>
       <select v-model="form.partyType">
-        <option value="enterprise">Enterprise</option>
-        <option value="individual">Individual</option>
+        <option value="enterprise">{{ m.mobile_customers_enterprise_1l6q9() }}</option>
+        <option value="individual">{{ m.mobile_customers_individual_a4lfo() }}</option>
       </select>
       <template v-if="form.partyType === 'individual'">
-        <input v-model="form.firstName" placeholder="First name" />
-        <input v-model="form.lastName" placeholder="Last name" />
+        <input v-model="form.firstName" :placeholder="m.mobile_customers_first_name_1q0xo()" />
+        <input v-model="form.lastName" :placeholder="m.mobile_customers_last_name_1nyld()" />
       </template>
       <template v-else>
-        <input v-model="form.companyName" placeholder="Company name" />
+        <input v-model="form.companyName" :placeholder="m.mobile_customers_company_name_pdgzb()" />
       </template>
-      <input v-model="form.contactName" placeholder="Contact name" />
-      <input v-model="form.phone" placeholder="Phone" />
-      <input v-model="form.email" placeholder="Email" />
-      <input v-model="form.iceNumber" placeholder="ICE number" />
-      <button @click="addSupplier">Save</button>
+      <input v-model="form.contactName" :placeholder="m.mobile_customers_contact_name_pa5b5()" />
+      <input v-model="form.phone" :placeholder="m.admin_phone()" />
+      <input v-model="form.email" :placeholder="m.admin_email()" />
+      <input v-model="form.iceNumber" :placeholder="m.mobile_customers_ice_number_1mfvs()" />
+      <button @click="addSupplier">{{ m.admin_save() }}</button>
       <p v-if="msg" class="msg">{{ msg }}</p>
     </div>
 
-    <p v-if="store.loading">Loading...</p>
+    <p v-if="store.loading">{{ m.dealer_loading() }}</p>
     <p v-if="store.error" class="error">{{ store.error }}</p>
 
     <ul class="item-list">
@@ -40,28 +40,28 @@
         <div class="item-details">
           <span v-if="s.phone">📞 {{ s.phone }}</span>
           <span v-if="s.email">✉ {{ s.email }}</span>
-          <span v-if="s.iceNumber">ICE: {{ s.iceNumber }}</span>
-          <span v-if="s.contactName">Contact: {{ s.contactName }}</span>
+          <span v-if="s.iceNumber">{{ m.mobile_customers_ice_1nd15() }} {{ s.iceNumber }}</span>
+          <span v-if="s.contactName">{{ m.mobile_customers_contact_2agqn() }} {{ s.contactName }}</span>
         </div>
         <div class="item-actions">
-          <button @click="startEdit(s)">Edit</button>
-          <button @click="remove(s)" class="danger">Archive</button>
+          <button @click="startEdit(s)">{{ m.admin_edit() }}</button>
+          <button @click="remove(s)" class="danger">{{ m.mobile_customers_archive_1jgdd() }}</button>
         </div>
       </li>
     </ul>
-    <p v-if="!store.loading && !filtered.length" class="empty-state">{{ COPY.empty.suppliers }}</p>
+    <p v-if="!store.loading && !filtered.length" class="empty-state">{{ m.mobile_empty_suppliers() }}</p>
 
     <div v-if="editing" class="modal-overlay" @click.self="editing = null">
       <div class="modal">
-        <h3>Edit supplier</h3>
-        <input v-model="editForm.companyName" placeholder="Company name" />
-        <input v-model="editForm.contactName" placeholder="Contact name" />
-        <input v-model="editForm.phone" placeholder="Phone" />
-        <input v-model="editForm.email" placeholder="Email" />
-        <input v-model="editForm.iceNumber" placeholder="ICE number" />
+        <h3>{{ m.mobile_suppliers_modifier_le_fournisseur_11f4t() }}</h3>
+        <input v-model="editForm.companyName" :placeholder="m.mobile_customers_company_name_pdgzb()" />
+        <input v-model="editForm.contactName" :placeholder="m.mobile_customers_contact_name_pa5b5()" />
+        <input v-model="editForm.phone" :placeholder="m.admin_phone()" />
+        <input v-model="editForm.email" :placeholder="m.admin_email()" />
+        <input v-model="editForm.iceNumber" :placeholder="m.mobile_customers_ice_number_1mfvs()" />
         <div class="modal-actions">
-          <button @click="saveEdit">Save</button>
-          <button @click="editing = null">Cancel</button>
+          <button @click="saveEdit">{{ m.admin_save() }}</button>
+          <button @click="editing = null">{{ m.admin_annuler() }}</button>
         </div>
       </div>
     </div>
@@ -71,8 +71,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useSupplierStore } from '../stores/suppliers'
-import { COPY } from '../lib/copy'
-
+import { m } from '../lib/messages.js'
 const store = useSupplierStore()
 const q = ref('')
 const showAdd = ref(false)
@@ -100,11 +99,11 @@ async function load() { await store.fetchAll() }
 async function addSupplier() {
   try {
     await store.create(form.value)
-    msg.value = 'Supplier created!'
+    msg.value = m.mobile_supplier_created()
     form.value = { partyType: 'enterprise', companyName: '', firstName: '', lastName: '', contactName: '', phone: '', email: '', iceNumber: '' }
     showAdd.value = false
   } catch (e) {
-    msg.value = 'Error: ' + e.message
+    msg.value = m.mobile_error_prefix({ error: e.message })
   }
 }
 
@@ -121,13 +120,13 @@ async function saveEdit() {
     await store.update(editing.value.id, { ...editForm.value, baseUpdatedAt: editing.value.updatedAt })
     editing.value = null
   } catch (e) {
-    alert('Error: ' + e.message)
+    alert(m.mobile_error_prefix({ error: e.message }))
   }
 }
 
 async function remove(s) {
-  if (!confirm('Archive this supplier?')) return
-  try { await store.archive(s.id, s.updatedAt) } catch (e) { alert('Error: ' + e.message) }
+  if (!confirm(m.mobile_supplier_archive_confirm())) return
+  try { await store.archive(s.id, s.updatedAt) } catch (e) { alert(m.mobile_error_prefix({ error: e.message })) }
 }
 </script>
 

@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, jsonHeaders, readError } from '../lib/api'
 import { useMutationStore } from './mutations'
@@ -13,7 +14,7 @@ export const useCustomerStore = defineStore('customers', () => {
     error.value = ''
     try {
       const res = await apiFetch('/api/customers')
-      if (!res.ok) throw new Error('Failed to fetch customers')
+      if (!res.ok) throw new Error(m.mobile_error_fetch({ resource: m.mobile_resource_customers() }))
       const data = await res.json()
       customers.value = data.customers || []
     } catch (e) {
@@ -32,7 +33,7 @@ export const useCustomerStore = defineStore('customers', () => {
         headers: jsonHeaders(),
         body: JSON.stringify(body),
       })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to create customer'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_create({ resource: m.mobile_resource_customer() })))
     } catch (e) {
       if (!navigator.onLine || e instanceof TypeError) {
         await useMutationStore().enqueue({ method: 'POST', path: '/api/customers', body, entity: 'customer', entityId: body.id })
@@ -53,7 +54,7 @@ export const useCustomerStore = defineStore('customers', () => {
         body: JSON.stringify(body),
       })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'PUT', path:`/api/customers/manage?id=${encodeURIComponent(id)}`, body, entity:'customer', entityId:id, baseUpdatedAt: body.baseUpdatedAt, fallback: 'Conflict: record changed' })
-      if (!res.ok) throw new Error(await readError(res, 'Failed to update customer'))
+      if (!res.ok) throw new Error(await readError(res, m.mobile_error_update({ resource: m.mobile_resource_customer() })))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'PUT', path: `/api/customers/manage?id=${encodeURIComponent(id)}`, body, entity: 'customer', entityId: id, baseUpdatedAt: body.baseUpdatedAt })
@@ -69,7 +70,7 @@ export const useCustomerStore = defineStore('customers', () => {
     try {
       const res = await apiFetch(`/api/customers/manage?id=${encodeURIComponent(id)}${q}`, { method: 'DELETE' })
       if (res.status === 409) await useMutationStore().conflictFromResponse(res, { method:'DELETE', path:`/api/customers/manage?id=${encodeURIComponent(id)}${q}`, body:null, entity:'customer', entityId:id, baseUpdatedAt, fallback: 'Conflict' })
-      if (!res.ok) throw new Error('Failed to archive customer')
+      if (!res.ok) throw new Error(m.mobile_error_archive({ resource: m.mobile_resource_customer() }))
     } catch (e) {
       if (!e.conflict && (!navigator.onLine || e instanceof TypeError)) {
         await useMutationStore().enqueue({ method: 'DELETE', path: `/api/customers/manage?id=${encodeURIComponent(id)}${q}`, body: null, entity: 'customer', entityId: id, baseUpdatedAt })

@@ -1,12 +1,12 @@
 <template>
-  <div v-if="items.length || syncing" class="fixed left-3 right-3 bottom-20 z-30 max-w-xl mx-auto rounded-2xl bg-amber-50/95 backdrop-blur border border-amber-300 shadow-lg p-3 text-xs">
+  <div v-if="items.length || syncing" class="fixed start-3 end-3 bottom-20 z-30 max-w-xl mx-auto rounded-2xl bg-amber-50/95 backdrop-blur border border-amber-300 shadow-lg p-3 text-xs">
     <div class="flex items-center gap-2">
       <span class="w-2 h-2 rounded-full shrink-0" :class="conflicts ? 'bg-rose-600' : 'bg-amber-500 animate-pulse'"></span>
-      <strong class="text-amber-950">{{ COPY.mutationTitle }}</strong>
-      <span v-if="syncing" class="text-amber-800">{{ COPY.mutationSyncing }}</span>
-      <span v-else class="text-amber-800">{{ COPY.mutationCounts(pending, conflicts) }}</span>
-      <button type="button" class="ml-auto font-semibold text-blue-800 underline" @click="store.flush()">Sync</button>
-      <button type="button" class="font-semibold text-slate-700 underline" @click="open = !open">{{ open ? 'Hide' : 'Details' }}</button>
+      <strong class="text-amber-950">{{ m.mobile_mutation_title() }}</strong>
+      <span v-if="syncing" class="text-amber-800">{{ m.mobile_mutation_syncing() }}</span>
+      <span v-else class="text-amber-800">{{ m.mobile_mutation_counts({ pending: pending, conflicts: conflicts }) }}</span>
+      <button type="button" class="ml-auto font-semibold text-blue-800 underline" @click="store.flush()">{{ m.mobile_jobs_sync_now() }}</button>
+      <button type="button" class="font-semibold text-slate-700 underline" @click="open = !open">{{ open ? m.mobile_mutation_hide() : m.mobile_mutation_details() }}</button>
     </div>
 
     <div v-if="open" class="mt-2.5 max-h-[42vh] overflow-y-auto space-y-2 border-t border-amber-200 pt-2">
@@ -24,12 +24,12 @@
         <div v-if="m.lastError" class="text-[11px] text-rose-700 whitespace-pre-wrap">{{ m.lastError }}</div>
 
         <div v-if="m.status === 'conflict'" class="flex flex-wrap gap-1.5">
-          <button type="button" @click="fetchServer(m)" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold">Load server diff</button>
+          <button type="button" @click="fetchServer(m)" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-semibold">{{ m.mobile_mutationstatus_voir_la_difference_uakv8() }}</button>
         </div>
 
         <div v-if="server[m.id]" class="border border-slate-200 rounded-lg p-2 bg-slate-50 space-y-1">
           <div class="grid grid-cols-4 gap-1 font-bold text-[10px] text-slate-600">
-            <span>Field</span><span>Local</span><span>Server</span><span>Pick</span>
+            <span>{{ m.mobile_mutationstatus_champ_local_serveur_choisir_1bvk1() }}</span>
           </div>
           <div v-for="k in diffKeysByItem[m.id] || []" :key="k" class="grid grid-cols-4 gap-1 items-center border-t border-slate-200 pt-1">
             <span class="font-mono text-[10px]">{{ k }}</span>
@@ -40,17 +40,17 @@
               <label><input type="radio" :name="m.id+k" :checked="pickOf(m,k)==='server'" @change="choose(m.id,k,'server')"> S</label>
             </span>
           </div>
-          <button type="button" @click="applyMerge(m)" class="mt-1 px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">Apply merge</button>
+          <button type="button" @click="applyMerge(m)" class="mt-1 px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">{{ m.mobile_mutationstatus_appliquer_la_fusion_62ib4() }}</button>
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button v-if="m.status==='conflict'" type="button" @click="retry(m.id)" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">Retry local</button>
-          <button v-if="m.status==='conflict'" type="button" @click="dismiss(m.id)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Keep server</button>
-          <button v-if="m.status!=='conflict'" type="button" @click="retry(m.id)" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">Retry</button>
-          <button v-if="m.status!=='conflict'" type="button" @click="remove(m.id)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Dismiss</button>
+          <button v-if="m.status==='conflict'" type="button" @click="retry(m.id)" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">{{ m.mobile_mutationstatus_reessayer_localement_c8n1v() }}</button>
+          <button v-if="m.status==='conflict'" type="button" @click="dismiss(m.id)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">{{ m.mobile_mutationstatus_garder_le_serveur_kppnt() }}</button>
+          <button v-if="m.status!=='conflict'" type="button" @click="retry(m.id)" class="px-2.5 py-1 rounded-lg bg-blue-700 text-white font-semibold">{{ m.mobile_retry() }}</button>
+          <button v-if="m.status!=='conflict'" type="button" @click="remove(m.id)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">{{ m.mobile_dismiss() }}</button>
         </div>
       </div>
-      <p class="text-[11px] text-slate-500 m-0">{{ COPY.mutationHint }}</p>
+      <p class="text-[11px] text-slate-500 m-0">{{ m.mobile_mutation_hint() }}</p>
     </div>
   </div>
 </template>
@@ -58,8 +58,8 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { apiFetch } from '../lib/api'
-import { COPY } from '../lib/copy'
 import { useMutationStore } from '../stores/mutations'
+import { m } from '../lib/messages.js'
 
 const store = useMutationStore()
 const open = ref(false)
@@ -166,14 +166,14 @@ async function fetchServer(m) {
   uiNotice.value = ''
   if (seedServerFromConflict(m)) return
   const p = readPathFor(m)
-  if (!p) { uiNotice.value = 'No server read endpoint mapped for this entity.'; return }
+  if (!p) { uiNotice.value = 'Aucun endpoint de lecture serveur configuré pour cette entité.'; return }
   try {
     const res = await apiFetch(p)
     if (!res.ok) throw new Error(await res.text())
     server[m.id] = await res.json()
     if (!conflictObj[m.id]) conflictObj[m.id] = {}
   } catch (e) {
-    uiNotice.value = 'Failed to load server record: ' + e.message
+    uiNotice.value = 'Impossible de charger l’enregistrement serveur : ' + e.message
   }
 }
 

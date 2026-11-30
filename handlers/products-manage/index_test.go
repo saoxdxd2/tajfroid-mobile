@@ -834,7 +834,7 @@ func TestProductListResponseShapeAndDefaultFilter(t *testing.T) {
 		t.Fatalf("default list must hide only unpriced products: %s", res.Body.String())
 	}
 	item, ok := items[0].(map[string]interface{})
-	if !ok || len(item) != 13 || item["sku"] != "S1" || item["stock"] != float64(4) || item["active"] != true {
+	if !ok || len(item) != 15 || item["sku"] != "S1" || item["stock"] != float64(4) || item["active"] != true {
 		t.Fatalf("product shape changed: %#v", items[0])
 	}
 	if item["pinnedPrice"] != "" || item["effectivePrice"] != "12" || item["priced"] != true {

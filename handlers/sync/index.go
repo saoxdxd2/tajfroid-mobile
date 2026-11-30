@@ -11,37 +11,39 @@ import (
 )
 
 type syncOpInput struct {
-	OpID      string      `json:"opId"`
-	DeviceID  string      `json:"deviceId"`
-	Entity    string      `json:"entity"`
-	EntityID  string      `json:"entityId"`
-	OpKind    string      `json:"opKind"` // "field_set" | "stock_delta"
-	Field     string      `json:"field"`
-	Value     interface{} `json:"value"`
-	DeltaInt  int64       `json:"deltaInt"`
-	HLC       string      `json:"hlc"`
-	BaseHLC   string      `json:"baseHlc"`
-	ForceWin  bool        `json:"forceWin"`
+	OpID     string      `json:"opId"`
+	DeviceID string      `json:"deviceId"`
+	Entity   string      `json:"entity"`
+	EntityID string      `json:"entityId"`
+	OpKind   string      `json:"opKind"` // "field_set" | "stock_delta"
+	Field    string      `json:"field"`
+	Value    interface{} `json:"value"`
+	DeltaInt int64       `json:"deltaInt"`
+	HLC      string      `json:"hlc"`
+	BaseHLC  string      `json:"baseHlc"`
+	ForceWin bool        `json:"forceWin"`
 }
 
 var allowedCatalogFields = map[string]string{
-	"name":         "name",
-	"description":  "description",
-	"sale_price":   "sale_price",
-	"pinned_price": "pinned_price",
-	"vat_rate":     "vat_rate",
-	"category":     "category",
-	"brand":        "brand",
-	"sku":          "sku",
-	"display_sku":  "display_sku",
-	"no_sku":       "no_sku",
-	"sku_warning":  "sku_warning",
-	"is_return":    "is_return",
-	"return_qty":   "return_qty",
-	"sealed_qty":   "sealed_qty",
-	"return_label": "return_label",
-	"price_status": "price_status",
-	"active":       "active",
+	"name":             "name",
+	"description":      "description",
+	"sale_price":       "sale_price",
+	"pinned_price":     "pinned_price",
+	"vat_rate":         "vat_rate",
+	"category":         "category",
+	"brand":            "brand",
+	"sku":              "sku",
+	"display_sku":      "display_sku",
+	"no_sku":           "no_sku",
+	"sku_warning":      "sku_warning",
+	"is_return":        "is_return",
+	"return_qty":       "return_qty",
+	"sealed_qty":       "sealed_qty",
+	"return_label":     "return_label",
+	"price_status":     "price_status",
+	"market_price":     "market_price",
+	"market_price_url": "market_price_url",
+	"active":           "active",
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {

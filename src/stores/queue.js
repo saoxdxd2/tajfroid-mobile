@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { m } from '../lib/messages.js'
 import { ref } from 'vue'
 import { apiFetch, readError, getRelayUrl } from '../lib/api'
 
@@ -51,7 +52,7 @@ function openDb() {
           }
           cursor.continue()
         }
-        cursorReq.onerror = () => { migrationError = cursorReq.error || new Error('Queue migration failed') }
+        cursorReq.onerror = () => { migrationError = cursorReq.error || new Error(m.mobile_error_indexeddb_migration()) }
       }
     }
     req.onsuccess = () => {
@@ -62,7 +63,7 @@ function openDb() {
       }
       resolve(req.result)
     }
-    req.onerror = () => reject(req.error || new Error('IndexedDB open failed'))
+    req.onerror = () => reject(req.error || new Error(m.mobile_error_indexeddb_open()))
   })
 }
 
@@ -70,7 +71,7 @@ function txDone(tx) {
   return new Promise((resolve, reject) => {
     tx.oncomplete = () => resolve()
     tx.onerror = () => reject(tx.error)
-    tx.onabort = () => reject(tx.error || new Error('IndexedDB transaction aborted'))
+    tx.onabort = () => reject(tx.error || new Error(m.mobile_error_indexeddb_transaction()))
   })
 }
 
@@ -218,15 +219,15 @@ async function downscaleToJpeg(file) {
     quality -= 0.08
     blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', quality))
   }
-  if (!blob) throw new Error('Could not encode image')
-  if (blob.size > MAX_BYTES) throw new Error('Image too large after downscale')
+  if (!blob) throw new Error(m.mobile_error_image_encode())
+  if (blob.size > MAX_BYTES) throw new Error(m.mobile_error_image_too_large())
   const buf = await blob.arrayBuffer()
   return new Uint8Array(buf)
 }
 
 async function encryptForDesktop(plaintextBytes) {
   const pkB64 = localStorage.getItem('desktopPublicKey') || ''
-  if (!pkB64) throw new Error('Desktop public key missing. Pair with the desktop first.')
+  if (!pkB64) throw new Error(m.mobile_error_public_key_missing())
   const mod = await import('libsodium-wrappers')
   const sodium = mod.default || mod
   if (sodium.ready) await sodium.ready
@@ -379,7 +380,7 @@ export const useQueueStore = defineStore('queue', () => {
               contentType: item.contentType || 'application/octet-stream',
             }),
           })
-          if (!res.ok) throw new Error(await readError(res, 'Upload failed'))
+          if (!res.ok) throw new Error(await readError(res, m.mobile_error_fetch({ resource: m.mobile_resource_upload() })))
           const data = await res.json()
           const next = {
             ...item,
